@@ -1,0 +1,40 @@
+# Environment variables - NEVER COMMIT THESE!
+.env
+.env.local
+.env.production
+.env.development
+
+# Dependencies
+node_modules/
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Uploaded files (if storing locally)
+uploads/
+temp-uploads/
+files/
+
+# Database backups
+*.sql
+*.dump
+
+# SSL certificates
+*.pem
+*.key
+*.crt
+
+# Coverage directory used by tools like istanbul
+coverage/
+
+# Build directory
+build/
+dist/

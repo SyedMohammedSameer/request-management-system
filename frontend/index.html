@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Request Management Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-in-out',
+                        'slide-up': 'slideUp 0.3s ease-out',
+                        'bounce-in': 'bounceIn 0.6s ease-out',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.05); }
+            70% { transform: scale(0.9); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .glass-morphism {
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .file-drop-zone {
+            transition: all 0.3s ease;
+        }
+        
+        .file-drop-zone.dragover {
+            transform: scale(1.02);
+            border-color: #3b82f6;
+            background-color: rgba(59, 130, 246, 0.1);
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen">
+    <div class="container mx-auto px-4 py-8" x-data="requestManager()">
+        <!-- Header -->
+        <div class="text-center mb-8 animate-fade-in">
+            <h1 class="text-4xl md:text-6xl font-bold text-white mb-2">
+                <i class="fas fa-clipboard-list mr-4"></i>
+                Request Manager
+            </h1>
+            <p class="text-white/80 text-lg">Modern dashboard for managing requests efficiently</p>
+        </div>
+
+        <!-- Main Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Form Section -->
+            <div class="glass-morphism rounded-3xl p-8 animate-slide-up">
+                <!-- Connection Status -->
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800 flex items-center">
+                        <i class="fas fa-plus-circle mr-3 text-primary-600"></i>
+                        Create Request
+                    </h2>
+                    <div class="flex items-center">
+                        <div class="w-3 h-3 rounded-full mr-2" :class="connected ? 'bg-green-500' : 'bg-red-500'"></div>
+                        <span class="text-sm font-medium" :class="connected ? 'text-green-600' : 'text-red-600'">
+                            <span x-text="connected ? 'Connected' : 'Disconnected'"></span>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Success/Error Messages -->
+                <div x-show="successMessage" x-transition class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-xl mb-4">
+                    <div class="flex items-center">
+                        <i class="fas fa-check-circle mr-2"></i>
+                        <span x-text="successMessage"></span>
+                    </div>
+                </div>
+                
+                <div x-show="errorMessage" x-transition class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-xl mb-4">
+                    <div class="flex items-center">
+                        <i class="fas fa-exclamation-circle mr-2"></i>
+                        <span x-text="errorMessage"></span>
+                    </div>
+                </div>
+
+                <!-- Form -->
+                <form @submit.prevent="createRequest" class="space-y-6">
+                    <!-- Name Input -->
+                    <div class="group">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-user mr-2"></i>Full Name *
+                        </label>
+                        <input 
+                            type="text" 
+                            x-model="formData.name"
+                            required
+                            class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 group-hover:shadow-md"
+                            placeholder="Enter your full name"
+                        >
+                    </div>
+
+                    <!-- Phone Input -->
+                    <div class="group">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-phone mr-2"></i>Phone Number *
+                        </label>
+                        <input 
+                            type="tel" 
+                            x-model="formData.phone"
+                            required
+                            class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 group-hover:shadow-md"
+                            placeholder="Enter your phone number"
+                        >
+                    </div>
+
+                    <!-- File Upload -->
+                    <div class="group">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-file-pdf mr-2"></i>PDF Document *
+                        </label>
+                        <div 
+                            class="file-drop-zone border-2 border-dashed border-gray-300 rounded-xl p-6 text-center cursor-pointer hover:border-primary-500 transition-all"
+                            @dragover.prevent="$event.target.classList.add('dragover')"
+                            @dragleave.prevent="$event.target.classList.remove('dragover')"
+                            @drop.prevent="handleFileDrop($event)"
+                            @click="$refs.fileInput.click()"
+                        >
+                            <input 
+                                type="file" 
+                                x-ref="fileInput"
+                                @change="handleFileSelect($event)"
+                                accept=".pdf"
+                                required
+                                class="hidden"
+                            >
+                            <div x-show="!formData.file">
+                                <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-2"></i>
+                                <p class="text-gray-600">Drop your PDF file here or click to browse</p>
+                                <p class="text-sm text-gray-400 mt-1">Maximum file size: 10MB</p>
+                            </div>
+                            <div x-show="formData.file" class="text-primary-600">
+                                <i class="fas fa-file-pdf text-4xl mb-2"></i>
+                                <p x-text="formData.file?.name"></p>
+                                <p class="text-sm text-gray-500" x-text="formatFileSize(formData.file?.size)"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button 
+                        type="submit" 
+                        :disabled="loading || !connected"
+                        class="w-full bg-gradient-to-r from-primary-500 to-primary-700 text-white font-bold py-4 px-6 rounded-xl hover:from-primary-600 hover:to-primary-800 transform hover:scale-105 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center"
+                    >
+                        <span x-show="!loading">
+                            <i class="fas fa-paper-plane mr-2"></i>
+                            Create Request
+                        </span>
+                        <span x-show="loading" class="flex items-center">
+                            <i class="fas fa-spinner fa-spin mr-2"></i>
+                            Creating...
+                        </span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- List Section -->
+            <div class="space-y-6">
+                <!-- Requests List -->
+                <div class="glass-morphism rounded-3xl p-6 animate-slide-up">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800 flex items-center">
+                            <i class="fas fa-list mr-3 text-primary-600"></i>
+                            Recent Requests
+                        </h2>
+                        <span class="bg-primary-500 text-white px-3 py-1 rounded-full text-sm font-medium" x-text="requests.length"></span>
+                    </div>
+
+                    <div class="max-h-96 overflow-y-auto custom-scrollbar">
+                        <!-- Empty State -->
+                        <div x-show="requests.length === 0" class="text-center py-12">
+                            <i class="fas fa-inbox text-6xl text-gray-300 mb-4"></i>
+                            <p class="text-gray-500 text-lg">No requests yet</p>
+                            <p class="text-gray-400">Create your first request above!</p>
+                        </div>
+
+                        <!-- Request Items -->
+                        <div class="space-y-3">
+                            <template x-for="request in requests" :key="request.id">
+                                <div 
+                                    @click="selectRequest(request)"
+                                    class="bg-white/70 hover:bg-white/90 rounded-xl p-4 cursor-pointer transition-all duration-200 hover:shadow-lg hover:scale-102 flex items-center justify-between group"
+                                    :class="selectedRequest?.id === request.id ? 'ring-2 ring-primary-500 bg-primary-50' : ''"
+                                >
+                                    <div class="flex-1">
+                                        <h3 class="font-semibold text-gray-800 group-hover:text-primary-600" x-text="request.name"></h3>
+                                        <p class="text-sm text-gray-600 flex items-center mt-1">
+                                            <i class="fas fa-file-pdf mr-2 text-red-500"></i>
+                                            <span x-text="request.filename"></span>
+                                        </p>
+                                    </div>
+                                    <button 
+                                        @click.stop="deleteRequest(request.id)"
+                                        class="opacity-0 group-hover:opacity-100 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg transition-all duration-200"
+                                    >
+                                        <i class="fas fa-trash text-sm"></i>
+                                    </button>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Request Details -->
+                <div x-show="selectedRequest" x-transition class="glass-morphism rounded-3xl p-6 animate-bounce-in">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                        <i class="fas fa-info-circle mr-3 text-primary-600"></i>
+                        Request Details
+                    </h2>
+                    
+                    <div class="space-y-4" x-show="selectedRequest">
+                        <div class="flex justify-between items-center py-3 border-b border-gray-200">
+                            <span class="font-medium text-gray-600">Request ID:</span>
+                            <span class="text-gray-800 font-mono" x-text="`#${selectedRequest?.id}`"></span>
+                        </div>
+                        
+                        <div class="flex justify-between items-center py-3 border-b border-gray-200">
+                            <span class="font-medium text-gray-600">Name:</span>
+                            <span class="text-gray-800" x-text="selectedRequest?.name"></span>
+                        </div>
+                        
+                        <div class="flex justify-between items-center py-3 border-b border-gray-200">
+                            <span class="font-medium text-gray-600">Phone:</span>
+                            <a :href="`tel:${selectedRequest?.phone}`" class="text-primary-600 hover:text-primary-700" x-text="selectedRequest?.phone"></a>
+                        </div>
+                        
+                        <div class="flex justify-between items-center py-3 border-b border-gray-200">
+                            <span class="font-medium text-gray-600">Document:</span>
+                            <a 
+                                :href="selectedRequest?.file_url" 
+                                target="_blank"
+                                class="text-primary-600 hover:text-primary-700 flex items-center"
+                                x-show="selectedRequest?.file_url"
+                            >
+                                <i class="fas fa-external-link-alt mr-1"></i>
+                                <span x-text="selectedRequest?.filename"></span>
+                            </a>
+                            <span x-show="!selectedRequest?.file_url" x-text="selectedRequest?.filename" class="text-gray-800"></span>
+                        </div>
+                        
+                        <div class="flex justify-between items-center py-3">
+                            <span class="font-medium text-gray-600">Created:</span>
+                            <span class="text-gray-800" x-text="formatDate(selectedRequest?.created_at)"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function requestManager() {
+            return {
+                // State
+                requests: [],
+                selectedRequest: null,
+                formData: {
+                    name: '',
+                    phone: '',
+                    file: null
+                },
+                loading: false,
+                connected: false,
+                successMessage: '',
+                errorMessage: '',
+                
+                // API Base URL - automatically detects if local or deployed
+                apiUrl: window.location.hostname === 'localhost' 
+                    ? 'http://localhost:5000/api' 
+                    : '/api',
+
+                // Initialize
+                async init() {
+                    await this.checkConnection();
+                    if (this.connected) {
+                        await this.loadRequests();
+                    }
+                },
+
+                // Check backend connection
+                async checkConnection() {
+                    try {
+                        const response = await fetch(`${this.apiUrl}/health`);
+                        this.connected = response.ok;
+                        if (!this.connected) {
+                            this.showError('Backend server is not responding. Please start the server.');
+                        }
+                    } catch (error) {
+                        this.connected = false;
+                        this.showError('Cannot connect to backend server. Please ensure it\'s running on localhost:5000');
+                    }
+                },
+
+                // Load all requests
+                async loadRequests() {
+                    try {
+                        const response = await fetch(`${this.apiUrl}/requests`);
+                        const result = await response.json();
+                        
+                        if (result.success) {
+                            this.requests = result.data;
+                        } else {
+                            this.showError(result.message);
+                        }
+                    } catch (error) {
+                        this.showError('Failed to load requests');
+                    }
+                },
+
+                // Create new request
+                async createRequest() {
+                    if (!this.connected) {
+                        this.showError('Not connected to server');
+                        return;
+                    }
+
+                    this.loading = true;
+                    this.clearMessages();
+
+                    try {
+                        const formData = new FormData();
+                        formData.append('name', this.formData.name);
+                        formData.append('phone', this.formData.phone);
+                        formData.append('pdf', this.formData.file);
+
+                        const response = await fetch(`${this.apiUrl}/requests`, {
+                            method: 'POST',
+                            body: formData
+                        });
+
+                        const result = await response.json();
+
+                        if (result.success) {
+                            this.showSuccess(`Request created successfully! ID: #${result.data.id}`);
+                            this.resetForm();
+                            await this.loadRequests();
+                        } else {
+                            this.showError(result.message);
+                        }
+                    } catch (error) {
+                        this.showError('Failed to create request');
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+
+                // Delete request
+                async deleteRequest(id) {
+                    if (!confirm('Are you sure you want to delete this request?')) {
+                        return;
+                    }
+
+                    try {
+                        const response = await fetch(`${this.apiUrl}/requests/${id}`, {
+                            method: 'DELETE'
+                        });
+
+                        const result = await response.json();
+
+                        if (result.success) {
+                            this.showSuccess('Request deleted successfully');
+                            if (this.selectedRequest?.id === id) {
+                                this.selectedRequest = null;
+                            }
+                            await this.loadRequests();
+                        } else {
+                            this.showError(result.message);
+                        }
+                    } catch (error) {
+                        this.showError('Failed to delete request');
+                    }
+                },
+
+                // Select request for details
+                selectRequest(request) {
+                    this.selectedRequest = request;
+                },
+
+                // File handling
+                handleFileSelect(event) {
+                    const file = event.target.files[0];
+                    this.formData.file = file;
+                },
+
+                handleFileDrop(event) {
+                    event.target.classList.remove('dragover');
+                    const file = event.dataTransfer.files[0];
+                    if (file && file.type === 'application/pdf') {
+                        this.formData.file = file;
+                    } else {
+                        this.showError('Please select a PDF file');
+                    }
+                },
+
+                // Utility functions
+                resetForm() {
+                    this.formData = { name: '', phone: '', file: null };
+                    this.$refs.fileInput.value = '';
+                },
+
+                formatFileSize(bytes) {
+                    if (!bytes) return '';
+                    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                    const i = Math.floor(Math.log(bytes) / Math.log(1024));
+                    return Math.round(bytes / Math.pow(1024, i) * 100) / 100 + ' ' + sizes[i];
+                },
+
+                formatDate(dateString) {
+                    if (!dateString) return '';
+                    const date = new Date(dateString);
+                    return date.toLocaleDateString() + ' at ' + date.toLocaleTimeString();
+                },
+
+                showSuccess(message) {
+                    this.successMessage = message;
+                    this.errorMessage = '';
+                    setTimeout(() => { this.successMessage = ''; }, 5000);
+                },
+
+                showError(message) {
+                    this.errorMessage = message;
+                    this.successMessage = '';
+                    setTimeout(() => { this.errorMessage = ''; }, 8000);
+                },
+
+                clearMessages() {
+                    this.successMessage = '';
+                    this.errorMessage = '';
+                }
+            }
+        }
+    </script>
+
+    <style>
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(59, 130, 246, 0.3);
+            border-radius: 3px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(59, 130, 246, 0.5);
+        }
+        
+        .hover\:scale-102:hover {
+            transform: scale(1.02);
+        }
+    </style>
+</body>
+</html>
